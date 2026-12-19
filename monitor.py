@@ -119,6 +119,7 @@ def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
     
     try:
         html_content = get_html_via_browser(url)
+        print(html_content)
         if not html_content or len(html_content) < 1000:
             print("Помилка: браузер отримав порожню сторінку.")
             return "ERROR"
