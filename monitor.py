@@ -4,7 +4,7 @@ import sys
 import requests
 import re
 import aiohttp
-import cloudscraper
+from playwright.sync_api import sync_playwright
 from imouapi.api import ImouAPIClient
 from imouapi.device import ImouDiscoverService
 from zoneinfo import ZoneInfo
@@ -92,11 +92,25 @@ async def check_real_power_by_imou_api():
         print(f"Помилка при роботі з офіційним API Imou: {e}")
         return None, None
 
+def get_html_via_browser(url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            locale="uk-UA"
+        )
+        page = context.new_page()
+        page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        # Чекаємо 5 секунд, щоб пройшла перевірка захисту та промалювався графік
+        page.wait_for_timeout(5000)
+        html_content = page.content()
+        browser.close()
+        return html_content
 
 def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
-    url = "https://r.jina.ai/https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora"
+    url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora"
     if is_tomorrow:
-        url = "https://r.jina.ai/https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora/grafik-na-zavtra"
+        url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora/grafik-na-zavtra"
         
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -104,12 +118,12 @@ def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
         
     
     try:
-        response = requests.get(url, headers=headers, timeout=25)
-        print(response.status_code)
-        if response.status_code != 200:
+        html_content = get_html_via_browser(url)
+        if not html_content or len(html_content) < 1000:
+            print("Помилка: браузер отримав порожню сторінку.")
             return "ERROR"
             
-        html_content = response.text
+        #html_content = response.text
 
         # КРОК 1: Знаходимо точну позицію початку розкладу Черги 5.1 на сторінці
         # Шукаємо саме заголовок "Черга 5.1" у блоці графіків населеного пункту
