@@ -130,7 +130,7 @@ async def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
     
     try:
         html_content = await get_html_via_browser(url)
-        print(html_content)
+        
         if not html_content or "Перевірка браузера" in html_content:
             print("Помилка: не вдалося пройти перевірку браузера.")
             return "ERROR"
