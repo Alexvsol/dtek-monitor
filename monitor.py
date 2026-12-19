@@ -4,6 +4,7 @@ import sys
 import requests
 import re
 import aiohttp
+import cloudscraper
 from imouapi.api import ImouAPIClient
 from imouapi.device import ImouDiscoverService
 from zoneinfo import ZoneInfo
