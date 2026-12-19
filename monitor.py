@@ -94,16 +94,17 @@ async def check_real_power_by_imou_api():
 
 
 def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
-    url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora"
+    url = "https://r.jina.ai/https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora"
     if is_tomorrow:
-        url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora/grafik-na-zavtra"
+        url = "https://r.jina.ai/https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora/grafik-na-zavtra"
+        
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    }
         
     
     try:
-        scraper = cloudscraper.create_scraper(
-            browser={"browser": "chrome", "platform": "windows", "desktop": True}
-        )
-        response = scraper.get(url, timeout=20)
+        response = requests.get(url, headers=headers, timeout=25)
         print(response.status_code)
         if response.status_code != 200:
             return "ERROR"
