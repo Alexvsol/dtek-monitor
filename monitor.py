@@ -4,7 +4,7 @@ import sys
 import requests
 import re
 import aiohttp
-from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 from imouapi.api import ImouAPIClient
 from imouapi.device import ImouDiscoverService
 from zoneinfo import ZoneInfo
@@ -92,22 +92,21 @@ async def check_real_power_by_imou_api():
         print(f"Помилка при роботі з офіційним API Imou: {e}")
         return None, None
 
-def get_html_via_browser(url):
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
+async def get_html_via_browser(url):
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             locale="uk-UA"
         )
-        page = context.new_page()
-        page.goto(url, wait_until="domcontentloaded", timeout=30000)
-        # Чекаємо 5 секунд, щоб пройшла перевірка захисту та промалювався графік
-        page.wait_for_timeout(5000)
-        html_content = page.content()
-        browser.close()
+        page = await context.new_page()
+        await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        await page.wait_for_timeout(5000)
+        html_content = await page.content()
+        await browser.close()
         return html_content
 
-def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
+async def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
     url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora"
     if is_tomorrow:
         url = "https://bezsvitla.com.ua/kyivska-oblast/girska-hromada/gora/grafik-na-zavtra"
@@ -118,7 +117,7 @@ def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
         
     
     try:
-        html_content = get_html_via_browser(url)
+        html_content = await get_html_via_browser(url)
         print(html_content)
         if not html_content or len(html_content) < 1000:
             print("Помилка: браузер отримав порожню сторінку.")
@@ -174,8 +173,8 @@ async def async_main():
     tomorrow_date = now + timedelta(days=1)
     
     # Запуск покрокового чесного сканування HTML сторінки БезСвітла
-    live_today = fetch_hours_from_bez_svitla(today_date, is_tomorrow=False)
-    live_tomorrow = fetch_hours_from_bez_svitla(tomorrow_date, is_tomorrow=True)
+    live_today = await fetch_hours_from_bez_svitla(today_date, is_tomorrow=False)
+    live_tomorrow = await fetch_hours_from_bez_svitla(tomorrow_date, is_tomorrow=True)
     
     # Якщо зафіксовано реальну мережеву помилку сервера (ERROR) — тихо виходимо, чекаючи 15 хв
     if "ERROR" in [live_today, live_tomorrow]:
