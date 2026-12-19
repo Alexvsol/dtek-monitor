@@ -104,6 +104,7 @@ def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
             browser={"browser": "chrome", "platform": "windows", "desktop": True}
         )
         response = scraper.get(url, timeout=20)
+        print(response.status_code)
         if response.status_code != 200:
             return "ERROR"
             
