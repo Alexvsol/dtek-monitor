@@ -43,11 +43,7 @@ jobs:
 
     - name: Install Chromium browser
       if: steps.playwright-cache.outputs.cache-hit != 'true'
-      run: python -m playwright install --with-deps chromium
-
-    - name: Install Chromium system dependencies (on cache hit)
-      if: steps.playwright-cache.outputs.cache-hit == 'true'
-      run: python -m playwright install-deps chromium
+      run: python -m playwright install chromium
       
     - name: Run monitor script
       env:
