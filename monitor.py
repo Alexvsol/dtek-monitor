@@ -94,14 +94,26 @@ async def check_real_power_by_imou_api():
 
 async def get_html_via_browser(url):
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        # 1. Запускаємо браузер без прапорця автоматизації
+        browser = await p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"]
+        )
         context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             locale="uk-UA"
         )
+        # 2. Гарантовано приховуємо navigator.webdriver ще до завантаження сторінки
+        await context.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', {
+                get: () => undefined
+            });
+        """)
         page = await context.new_page()
         await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-        await page.wait_for_timeout(5000)
+        
+        # 3. Чекаємо, поки скрипт порахує SHA-256, отримає куку та перезавантажить справжню сторінку
+        await page.wait_for_timeout(6000)
         html_content = await page.content()
         await browser.close()
         return html_content
@@ -119,8 +131,8 @@ async def fetch_hours_from_bez_svitla(target_date, is_tomorrow=False):
     try:
         html_content = await get_html_via_browser(url)
         print(html_content)
-        if not html_content or len(html_content) < 1000:
-            print("Помилка: браузер отримав порожню сторінку.")
+        if not html_content or "Перевірка браузера" in html_content:
+            print("Помилка: не вдалося пройти перевірку браузера.")
             return "ERROR"
             
         #html_content = response.text
